@@ -1,0 +1,35 @@
+
+[smtp]
+from = "reports@example.test"
+
+[employees]
+user1 = { name = "User1", email = "user1@example.test", bitrix_id = "101" }
+user2 = { name = "User2", email = "user2@example.test", bitrix_id = "102" }
+user3 = { name = "User3", email = "user3@example.test", bitrix_id = "103" }
+
+user10 = { name = "User10", bitrix_id = "110" }
+user11 = { name = "User11", bitrix_id = "111" }
+user12 = { name = "User12", bitrix_id = "112" }
+user13 = { name = "User13", bitrix_id = "113" }
+user14 = { name = "User14", bitrix_id = "114" }
+user15 = { name = "User15", bitrix_id = "115" }
+user16 = { name = "User16", bitrix_id = "116" }
+user17 = { name = "User17", bitrix_id = "117" }
+user18 = { name = "User18", bitrix_id = "118" }
+user19 = { name = "User19", bitrix_id = "119" }
+user20 = { name = "User20", bitrix_id = "120" }
+
+[reports."Отчёт 1"]
+recipients = ["user1", "user2"]
+channels = ["email", "bitrix"]
+
+[reports."Отчёт 2"]
+recipients = [
+  "user10", "user11", "user12", "user13", "user14", "user15",
+  "user16", "user17", "user18", "user19", "user20",
+]
+channels = ["bitrix"]
+
+[reports."Отчёт 3"]
+recipients = ["user1", "user3"]
+channels = ["email", "bitrix"]

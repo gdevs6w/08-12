@@ -2,3 +2,9 @@
 /internship-report-delivery/stubs/go/
 /internship-report-delivery/stubs/javascript/
 /.idea/
+/var/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.env
+/.commandcode/
