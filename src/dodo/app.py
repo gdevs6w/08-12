@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Query, Request
+from fastapi import FastAPI, File, Form, Query, Request, UploadFile
 from fastapi.responses import JSONResponse
 
 from . import delivery, store
@@ -15,6 +15,8 @@ from .delivery import STATUS_FAILED
 from .transports import build_senders
 
 logger = logging.getLogger("dodo")
+
+RETRY_AFTER_SECONDS = 30
 
 
 @asynccontextmanager
@@ -49,20 +51,35 @@ async def deliveries(
     return JSONResponse({"count": len(entries), "entries": entries})
 
 
-@app.post("/webhook")
-async def webhook(request: Request) -> JSONResponse:
+@app.post("/webhook", summary="Приём CSV-отчёта от Superset")
+async def webhook(
+    request: Request,
+    name: str | None = Form(None, description="Имя отчёта из Superset (по нему выбирается рассылка)"),
+    files: list[UploadFile] | None = File(None, description="Вложение; при нескольких полях ожидается одно"),
+    header: str | None = Form(None, description="Метаданные JSON-строкой; для маршрутизации не нужны"),
+    text: str | None = Form(None, description="Доп. поле Superset, не используется"),
+    description: str | None = Form(None, description="Доп. поле Superset, не используется"),
+    url: str | None = Form(None, description="Доп. поле Superset, не используется"),
+) -> JSONResponse:
     settings = request.app.state.settings
-    form = await request.form()
-
-    report_name = (form.get("name") or "").strip()
-    upload = form.get("files")
-    if not report_name or upload is None or not hasattr(upload, "read"):
+    report_name = (name or "").strip()
+    if not report_name or not files:
         return JSONResponse(
             {"status": "bad_request", "error": "name and files are required"},
             status_code=400,
         )
 
-    csv_bytes = await upload.read()
+    if len(files) != 1:
+        return JSONResponse(
+            {
+                "status": "bad_request",
+                "error": "exactly one file is expected",
+                "files": len(files),
+            },
+            status_code=400,
+        )
+
+    csv_bytes = await files[0].read()
     if not csv_bytes:
         return JSONResponse({"status": "bad_request", "error": "empty file"}, status_code=400)
 
@@ -82,7 +99,11 @@ async def webhook(request: Request) -> JSONResponse:
 
     if state == store.STATUS_DONE:
         retried = await _retry_failed(request, report_name, key, cached, xlsx)
-        return retried or JSONResponse({**cached, "duplicate": True})
+        if retried is not None:
+            return retried
+        payload = {**cached, "duplicate": True}
+        payload.pop("retried", None)
+        return JSONResponse(payload)
 
     if state == store.STATUS_IN_PROGRESS:
         retried = await _retry_failed(request, report_name, key, cached, xlsx)
@@ -95,7 +116,8 @@ async def webhook(request: Request) -> JSONResponse:
                 "duplicate": True,
                 "reason": "another request is processing this report",
             },
-            status_code=409,
+            status_code=429,
+            headers={"Retry-After": str(RETRY_AFTER_SECONDS)},
         )
 
     return await _run(request, report_name, key, xlsx)

@@ -11,6 +11,8 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 CHANNEL_EMAIL = "email"
 CHANNEL_BITRIX = "bitrix"
 
@@ -70,6 +72,7 @@ def _load_rules(path: Path) -> tuple[dict[str, Employee], dict[str, ReportRule]]
 
 
 def load_settings() -> Settings:
+    load_dotenv()
     employees, reports = _load_rules(Path(os.getenv("CONFIG_PATH", "config/reports.toml")))
     return Settings(
         transport=os.getenv("TRANSPORT", "mock"),

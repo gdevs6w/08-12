@@ -54,7 +54,7 @@ def main() -> None:
         "TRANSPORT": "mock",
         "CONFIG_PATH": str(ROOT / "config" / "reports.toml"),
         "MOCK_STUBS_DIR": str(_stubs_dir()),
-        "BITRIX_WEBHOOK_URL": "https://bitrix.example.test/rest/1/secret/im.v2.File.upload",
+        "BITRIX_WEBHOOK_URL": "https://bitrix.example.test/rest/1/sample-secret/im.v2.File.upload",
     }
     for key, value in defaults.items():
         os.environ.setdefault(key, value)

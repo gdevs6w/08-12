@@ -144,7 +144,7 @@ class BitrixChannel:
         stub = _stub(self.settings)
         url = (
             self.settings.bitrix_webhook_url
-            or "https://bitrix.example.test/rest/1/s/im.v2.File.upload"
+            or "https://bitrix.example.test/rest/1/sample-secret/im.v2.File.upload"
         )
         async with stub.AsyncClient(timeout=5) as client:
             response = await client.post(url, json=payload)
